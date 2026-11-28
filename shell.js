@@ -5,11 +5,14 @@
  * 1. Verifies the visitor is signed in AND has the required role (else redirects).
  * 2. Fills in the user's name / role / email from the `profiles` table.
  * 3. Wires up the Sign out button.
+ * 4. Exposes window.shellReady - a promise that resolves to the profile (or null),
+ *    so page scripts only run after the server confirmed who the user is.
  */
-(async () => {
-  const requiredRole = document.currentScript.dataset.role;
-  const profile = await Auth.protectPage(requiredRole);
-  if (!profile) return;
+const shellRequiredRole = document.currentScript.dataset.role;
+
+window.shellReady = (async () => {
+  const profile = await Auth.protectPage(shellRequiredRole);
+  if (!profile) return null;
 
   const setText = (id, text) => {
     const el = document.getElementById(id);
@@ -28,7 +31,6 @@
       await Auth.signOut();
     });
   }
-
-  // Exposed for the dashboard modules that come next
   window.currentProfile = profile;
+  return profile;
 })();

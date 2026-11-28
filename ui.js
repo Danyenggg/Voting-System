@@ -1,0 +1,79 @@
+/**
+ * ui.js - small helpers shared by all pages.
+ * Text is always inserted with textContent (never innerHTML), so names typed by
+ * users can never inject HTML or scripts into the page.
+ */
+const UI = (() => {
+  /** el("div", {class: "x", onclick: fn}, "text", childNode) */
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(props || {})) {
+      if (value === null || value === undefined || value === false) continue;
+      if (key === "class") node.className = value;
+      else if (key.startsWith("on") && typeof value === "function") node.addEventListener(key.slice(2), value);
+      else node.setAttribute(key, value === true ? "" : value);
+    }
+    for (const child of children.flat()) {
+      if (child === null || child === undefined || child === false) continue;
+      node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    }
+    return node;
+  }
+
+  /** Short message in the corner. type: "success" | "error" */
+  function toast(message, type = "success") {
+    let box = document.getElementById("toasts");
+    if (!box) {
+      box = el("div", { id: "toasts", class: "toasts", "aria-live": "polite" });
+      document.body.append(box);
+    }
+    const item = el("div", { class: "toast toast-" + type, role: type === "error" ? "alert" : "status" }, message);
+    box.append(item);
+    setTimeout(() => item.remove(), type === "error" ? 6000 : 3500);
+  }
+
+  /** Styled confirmation box. Resolves true / false. */
+  function confirmDialog({ title, message, confirmText = "Confirm", danger = false }) {
+    return new Promise((resolve) => {
+      if (typeof HTMLDialogElement === "undefined") return resolve(window.confirm(title + "\n\n" + message));
+      const dialog = el("dialog", { class: "dialog" });
+      const cancelBtn = el("button", { class: "btn btn-outline", type: "button", value: "cancel" }, "Cancel");
+      const okBtn = el("button", { class: "btn" + (danger ? " btn-danger" : ""), type: "button", value: "ok" }, confirmText);
+      dialog.append(
+        el("h2", {}, title),
+        el("p", {}, message),
+        el("div", { class: "dialog-actions" }, cancelBtn, okBtn)
+      );
+      let answer = false;
+      okBtn.addEventListener("click", () => { answer = true; dialog.close(); });
+      cancelBtn.addEventListener("click", () => dialog.close());
+      dialog.addEventListener("close", () => { dialog.remove(); resolve(answer); });
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (err) {
+      // Fallback for browsers without clipboard permission
+      const area = el("textarea", { style: "position:fixed;opacity:0" });
+      area.value = text;
+      document.body.append(area);
+      area.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      area.remove();
+      return ok;
+    }
+  }
+
+  function formatDate(iso) {
+    if (!iso) return "-";
+    return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  }
+
+  return { el, toast, confirmDialog, copyText, formatDate };
+})();

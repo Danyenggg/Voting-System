@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Classrooms - Classroom Voting System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="is-loading" data-base="">
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="brand">Classroom Voting System</span>
+      <nav class="topnav" aria-label="Main">
+        <a href="admin-dashboard.html">Dashboard</a>
+        <a href="admin-classrooms.html" aria-current="page">Classrooms</a>
+      </nav>
+    </div>
+    <div class="who">
+      <span id="user-name"></span>
+      <span class="chip" id="user-role"></span>
+      <button class="btn" id="signout" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <h1>Classrooms</h1>
+        <p class="sub">Create a classroom, then give students its code so they can join.</p>
+      </div>
+      <button class="btn" id="new-btn" type="button">New classroom</button>
+    </div>
+
+    <div id="alert" class="alert" role="alert" hidden></div>
+    <div id="list" class="grid" aria-live="polite"></div>
+  </main>
+
+  <!-- Create / edit -->
+  <dialog class="dialog" id="form-dialog">
+    <h2 id="form-title">New classroom</h2>
+    <form id="classroom-form" novalidate>
+      <div class="alert alert-error" id="form-alert" role="alert" hidden></div>
+      <div class="field">
+        <label for="cl-name">Classroom name</label>
+        <input class="input" id="cl-name" maxlength="100" required>
+      </div>
+      <div class="field">
+        <label for="cl-desc">Description (optional)</label>
+        <textarea class="input" id="cl-desc" maxlength="500"></textarea>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn btn-outline" type="button" id="form-cancel">Cancel</button>
+        <button class="btn" type="submit" id="form-save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Students list -->
+  <dialog class="dialog" id="students-dialog">
+    <h2 id="students-title">Students</h2>
+    <div id="students-body"></div>
+    <div class="dialog-actions">
+      <button class="btn btn-outline" type="button" id="students-close">Close</button>
+    </div>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabaseClient.js"></script>
+  <script src="auth.js"></script>
+  <script src="ui.js"></script>
+  <script src="shell.js" data-role="teacher"></script>
+  <script src="admin-classrooms.js"></script>
+</body>
+</html>
