@@ -13,9 +13,12 @@
   async function load() {
     const { data, error } = await supabaseClient
       .from("classroom_members")
-      .select("joined_at, classrooms(id, name, description, is_active, teacher:profiles(full_name))")
+      // "profiles!teacher_id" tells Supabase to follow the teacher link (classrooms.teacher_id),
+      // not the student-membership link, which would be ambiguous.
+      .select("joined_at, classrooms(id, name, description, is_active, teacher:profiles!teacher_id(full_name))")
       .order("joined_at", { ascending: false });
     if (error) {
+      console.error("Loading classrooms failed:", error);
       listEl.replaceChildren();
       return Auth.showAlert(alertBox, "error", friendlyError(error));
     }

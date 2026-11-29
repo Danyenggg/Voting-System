@@ -23,6 +23,7 @@
       .select("id, name, description, code, is_active, created_at, classroom_members(count)")
       .order("created_at", { ascending: false });
     if (error) {
+      console.error("Loading classrooms failed:", error);
       listEl.replaceChildren();
       showPageError(friendlyError(error));
       return;
@@ -155,9 +156,12 @@
 
   async function loadStudents(c, body) {
     const { data, error } = await supabaseClient.from("classroom_members")
-      .select("student_id, joined_at, profiles(full_name, email)")
+      .select("student_id, joined_at, profiles!student_id(full_name, email)")
       .eq("classroom_id", c.id).order("joined_at");
-    if (error) return body.replaceChildren(UI.el("div", { class: "alert alert-error" }, friendlyError(error)));
+    if (error) {
+      console.error("Loading students failed:", error);
+      return body.replaceChildren(UI.el("div", { class: "alert alert-error" }, friendlyError(error)));
+    }
     if (!data.length) {
       return body.replaceChildren(UI.el("p", { class: "muted" }, "No students yet. Share the code " + c.code + " to invite them."));
     }

@@ -31,6 +31,16 @@ window.shellReady = (async () => {
       await Auth.signOut();
     });
   }
+  // A browser keeps ONE login shared by all its tabs. If another tab signs out or signs in
+  // as a different person, this page must not keep showing the previous person's screen
+  // while sending requests as the new person. Go back through the login check instead.
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    const changedUser = session && session.user && session.user.id !== profile.id;
+    if (event === "SIGNED_OUT" || changedUser) {
+      window.location.replace("login.html");
+    }
+  });
+
   window.currentProfile = profile;
   return profile;
 })();
