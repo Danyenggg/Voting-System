@@ -53,6 +53,36 @@ const UI = (() => {
     });
   }
 
+  /** Dialog with a text box (used for corrections that must carry a written reason). Resolves text or null. */
+  function promptDialog({ title, message, label, minLength = 0, confirmText = "Confirm", danger = false }) {
+    return new Promise((resolve) => {
+      const dialog = el("dialog", { class: "dialog" });
+      const area = el("textarea", { class: "input", maxlength: "300", "aria-label": label });
+      const err = el("div", { class: "alert alert-error", role: "alert", hidden: true });
+      const cancelBtn = el("button", { class: "btn btn-outline", type: "button" }, "Cancel");
+      const okBtn = el("button", { class: "btn" + (danger ? " btn-danger" : ""), type: "button" }, confirmText);
+      let answer = null;
+      okBtn.addEventListener("click", () => {
+        const value = area.value.trim();
+        if (value.length < minLength) {
+          err.textContent = "Please write at least " + minLength + " characters.";
+          err.hidden = false;
+          return area.focus();
+        }
+        answer = value;
+        dialog.close();
+      });
+      cancelBtn.addEventListener("click", () => dialog.close());
+      dialog.addEventListener("close", () => { dialog.remove(); resolve(answer); });
+      dialog.append(el("h2", {}, title), el("p", {}, message), err,
+        el("div", { class: "field" }, el("label", {}, label), area),
+        el("div", { class: "dialog-actions" }, cancelBtn, okBtn));
+      document.body.append(dialog);
+      dialog.showModal();
+      area.focus();
+    });
+  }
+
   async function copyText(text) {
     try {
       await navigator.clipboard.writeText(text);
@@ -98,5 +128,5 @@ const UI = (() => {
       "T" + pad(date.getHours()) + ":" + pad(date.getMinutes());
   }
 
-  return { el, toast, confirmDialog, copyText, formatDate, formatDateTime, formatCountdown, toLocalInput };
+  return { el, toast, confirmDialog, promptDialog, copyText, formatDate, formatDateTime, formatCountdown, toLocalInput };
 })();

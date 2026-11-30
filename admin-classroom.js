@@ -139,6 +139,9 @@
     const opts = optionsByPoll[p.id] || [];
 
     const actions = [];
+    if (phase !== "draft") {
+      actions.push(UI.el("a", { class: "btn btn-sm", href: "admin-results.html?id=" + encodeURIComponent(p.id) }, "Results"));
+    }
     if (phase === "draft") {
       actions.push(btn("Edit", "btn-outline", () => openForm(p)));
       actions.push(btn("Activate", "", () => activate(p)));

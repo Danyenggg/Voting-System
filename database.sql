@@ -897,6 +897,66 @@ create extension if not exists pg_cron with schema pg_catalog;
 select cron.schedule('close-expired-polls', '* * * * *', $$select private.close_expired_polls()$$);
 
 -- ---------------------------------------------------------------------
+-- 9c. MODULE 6: STUDENTS CAN CHANGE THEIR OWN VOTE (named polls, until the poll closes)
+-- ---------------------------------------------------------------------
+-- Still exactly one vote per student: the receipt row stays, the old vote row is replaced,
+-- counters move from the old answer to the new one, and the change is written to the audit log.
+-- Anonymous votes cannot be changed because nobody can tell which vote belongs to whom.
+create function public.change_vote(p_poll_id uuid, p_option_id uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare v_uid uuid := auth.uid(); v_poll public.polls; v_phase text; v_old uuid;
+begin
+  if v_uid is null then raise exception 'NOT_AUTHENTICATED: please sign in.'; end if;
+  if not private.is_student() then raise exception 'FORBIDDEN: only students can vote.'; end if;
+
+  select * into v_poll from public.polls where id = p_poll_id for share;
+  if not found or v_poll.status = 'draft' or not exists (
+       select 1 from public.classroom_members
+        where classroom_id = v_poll.classroom_id and student_id = v_uid) then
+    raise exception 'POLL_NOT_FOUND: this poll does not exist or you are not in its classroom.';
+  end if;
+
+  v_phase := private.poll_phase(v_poll.status, v_poll.starts_at, v_poll.ends_at);
+  if v_phase = 'scheduled' then
+    raise exception 'POLL_NOT_STARTED: voting for this poll has not opened yet.';
+  elsif v_phase = 'closed' then
+    raise exception 'POLL_CLOSED: voting for this poll has ended, so votes can no longer be changed.';
+  end if;
+
+  if v_poll.is_anonymous then
+    raise exception 'ANONYMOUS_FINAL: votes in anonymous polls are final and cannot be changed.';
+  end if;
+  if not exists (select 1 from public.poll_options where id = p_option_id and poll_id = p_poll_id) then
+    raise exception 'INVALID_OPTION: that answer does not belong to this poll.';
+  end if;
+
+  select option_id into v_old from public.votes
+   where poll_id = p_poll_id and student_id = v_uid for update;
+  if v_old is null then
+    raise exception 'NOT_VOTED: you have not voted in this poll yet.';
+  end if;
+  if v_old = p_option_id then
+    raise exception 'SAME_OPTION: that is already your vote.';
+  end if;
+
+  delete from public.votes where poll_id = p_poll_id and student_id = v_uid;
+  insert into public.votes (poll_id, option_id, student_id, is_anonymous)
+  values (p_poll_id, p_option_id, v_uid, false);
+
+  update public.poll_vote_counts set vote_count = vote_count - 1 where option_id = v_old;
+  update public.poll_vote_counts set vote_count = vote_count + 1 where option_id = p_option_id;
+
+  insert into public.audit_logs (actor_id, action, entity_type, entity_id, classroom_id, details)
+  values (v_uid, 'vote_changed', 'poll', p_poll_id, v_poll.classroom_id,
+          jsonb_build_object('from_option', v_old, 'to_option', p_option_id));
+
+  return jsonb_build_object('success', true, 'poll_id', p_poll_id);
+end $$;
+
+revoke all on function public.change_vote(uuid, uuid) from public, anon;
+grant execute on function public.change_vote(uuid, uuid) to authenticated;
+
+-- ---------------------------------------------------------------------
 -- 10. LAST STEP (run separately, with YOUR OWN secret code, min. 8 characters)
 -- ---------------------------------------------------------------------
 -- select private.set_teacher_invite_code('YOUR-SECRET-CODE');

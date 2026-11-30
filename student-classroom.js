@@ -113,7 +113,9 @@
     const href = "student-vote.html?id=" + encodeURIComponent(p.id);
     const action = phase === "open" && !voted
       ? UI.el("a", { class: "btn", href }, "Vote now")
-      : UI.el("a", { class: "btn btn-outline", href }, voted ? "View my vote" : "View poll");
+      : UI.el("a", { class: "btn btn-outline", href }, voted ? (phase === "open" ? "View / change my vote" : "View my vote") : "View poll");
+    const resultsLink = phase === "scheduled" ? null
+      : UI.el("a", { class: "btn btn-outline", href: "student-results.html?id=" + encodeURIComponent(p.id) }, "Results");
 
     return UI.el("article", { class: "card poll-card" + (phase === "open" ? " is-open" : ""), "data-phase": phase, "data-poll": p.id },
       UI.el("div", { class: "card-head" },
@@ -125,7 +127,7 @@
         UI.el("span", { class: "chip-plain" }, p.is_anonymous ? "Anonymous" : "Named vote"),
         voted ? UI.el("span", { class: "badge badge-voted" }, "You voted") : null),
       UI.el("p", { class: "meta countdown", "data-countdown": p.id }),
-      UI.el("div", { class: "actions" }, action));
+      UI.el("div", { class: "actions" }, action, resultsLink));
   }
 
   // ---------- Countdown ----------

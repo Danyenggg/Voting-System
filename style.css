@@ -226,3 +226,27 @@ dialog.dialog.wide { width: min(620px, calc(100vw - 1.5rem)); max-height: calc(1
 .choice:focus-within { outline: 3px solid var(--primary); outline-offset: 2px; }
 .vote-note { padding: .75rem 1rem; margin-bottom: 1rem; font-size: .92rem; color: var(--primary-dark); background: var(--info-soft); border-radius: var(--radius); }
 .btn-lg { min-height: 52px; font-size: 1.05rem; }
+
+/* ---------- Results ---------- */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; margin: 1rem 0; }
+.stat { padding: 1rem; background: var(--white); border: 1px solid var(--border); border-radius: 14px; }
+.stat .num { display: block; font-size: 1.8rem; font-weight: 800; color: var(--primary-dark); font-variant-numeric: tabular-nums; }
+.stat .lbl { color: var(--muted); font-weight: 600; font-size: .9rem; }
+.stack { display: grid; gap: 1rem; }
+.chart-box { position: relative; height: 300px; margin-top: .5rem; }
+.seg { display: inline-flex; border: 1.5px solid var(--primary); border-radius: var(--radius); overflow: hidden; }
+.seg button { min-height: 36px; padding: .2rem .9rem; font: inherit; font-weight: 700; color: var(--primary); background: var(--white); border: 0; cursor: pointer; }
+.seg button[aria-pressed="true"] { color: var(--white); background: var(--primary); }
+.live-dot { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; font-weight: 700; color: var(--success); }
+.live-dot::before { content: ""; width: 9px; height: 9px; background: var(--success); border-radius: 50%; }
+.table-wrap { overflow-x: auto; }
+table.table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.table th, .table td { padding: .55rem .6rem; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+.table th { color: var(--muted); font-weight: 700; font-size: .85rem; }
+.table td.num, .table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.row-actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; align-items: center; margin-bottom: .5rem; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 640px) { .two-col { grid-template-columns: 1fr; } }
+.plain-list { margin: .4rem 0 0; padding-left: 1.1rem; }
+.live-dot[hidden] { display: none; }
+#stat-time { font-size: 1.15rem; line-height: 1.6rem; }

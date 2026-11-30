@@ -19,6 +19,8 @@
   let options = [];
   let hasVoted = false;
   let justVoted = false;        // true right after submitting, to show the success message
+  let justChanged = false;      // true right after changing a vote
+  let changing = false;         // the student pressed "Change my vote"
   let myOptionId = null;        // the student's own choice (only available for named polls)
   let selectedId = null;
   let submitting = false;
@@ -64,6 +66,7 @@
       .eq("poll_id", pollId).eq("student_id", profile.id).maybeSingle();
     if (rec.error) { console.error(rec.error); return fail(friendlyError(rec.error)); }
     hasVoted = !!rec.data;
+    if (!hasVoted) { changing = false; justChanged = false; }
 
     // For NAMED polls the student may read their own vote. Anonymous votes are unreadable by design.
     myOptionId = null;
@@ -98,7 +101,7 @@
         UI.el("span", { class: "chip-plain" }, poll.is_anonymous ? "Anonymous" : "Named vote")),
     ];
 
-    if (hasVoted) parts.push(votedPanel(phase));
+    if (hasVoted && !(changing && phase === "open")) parts.push(votedPanel(phase));
     else if (phase === "scheduled") parts.push(waitingPanel());
     else if (phase === "closed") parts.push(closedPanel());
     else parts.push(votingForm());
@@ -113,13 +116,15 @@
 
   function votingForm() {
     const confirmBtn = UI.el("button", { class: "btn btn-lg btn-block", type: "submit", id: "review", disabled: selectedId ? null : true },
-      "Review my vote");
+      changing ? "Review my change" : "Review my vote");
 
     const choices = UI.el("fieldset", { class: "choices" },
-      UI.el("legend", { class: "muted" }, "Choose one answer"),
+      UI.el("legend", { class: "muted" }, changing ? "Choose your new answer" : "Choose one answer"),
       options.map((o) => {
-        const input = UI.el("input", { type: "radio", name: "choice", value: o.id, checked: o.id === selectedId ? true : null });
-        const tile = UI.el("label", { class: "choice" + (o.id === selectedId ? " selected" : "") }, input, UI.el("span", {}, o.label));
+        const isCurrent = changing && o.id === myOptionId;
+        const input = UI.el("input", { type: "radio", name: "choice", value: o.id, checked: o.id === selectedId ? true : null, disabled: isCurrent ? true : null });
+        const tile = UI.el("label", { class: "choice" + (o.id === selectedId ? " selected" : "") }, input,
+          UI.el("span", {}, o.label + (isCurrent ? " (your current vote)" : "")));
         input.addEventListener("change", () => {
           selectedId = o.id;
           choices.querySelectorAll(".choice").forEach((c) => c.classList.remove("selected"));
@@ -134,7 +139,9 @@
       privacyNote(),
       UI.el("p", { class: "meta countdown", id: "countdown" }),
       choices,
-      confirmBtn);
+      confirmBtn,
+      changing ? UI.el("button", { class: "btn btn-outline btn-block", type: "button", style: "margin-top:.6rem",
+        onclick: () => { changing = false; selectedId = null; render(); } }, "Keep my current vote") : null);
     return form;
   }
 
@@ -149,19 +156,29 @@
     return UI.el("div", { class: "panel panel-center" },
       UI.el("h2", {}, "Voting has ended"),
       UI.el("p", { class: "muted" }, "This poll closed on " + UI.formatDateTime(poll.ends_at) + ". You did not vote in it."),
-      UI.el("a", { class: "btn btn-outline", href: backLink.href }, "Back to classroom"));
+      UI.el("div", { class: "actions", style: "justify-content:center" },
+        UI.el("a", { class: "btn btn-outline", href: "student-results.html?id=" + encodeURIComponent(poll.id) }, "View results"),
+        UI.el("a", { class: "btn btn-outline", href: backLink.href }, "Back to classroom")));
   }
 
   function votedPanel(phase) {
     const choice = myOptionId ? optionLabel(myOptionId) : "";
     return UI.el("div", { class: "panel panel-center" },
       UI.el("div", { class: "big-check", "aria-hidden": "true" }, "\u2713"),
-      UI.el("h2", {}, justVoted ? "Vote submitted. Thank you!" : "You have already voted"),
-      UI.el("p", { class: "muted" }, justVoted ? "Your vote has been recorded." : "Each student can vote once per poll."),
+      UI.el("h2", {}, justChanged ? "Vote changed. Thank you!" : justVoted ? "Vote submitted. Thank you!" : "You have already voted"),
+      UI.el("p", { class: "muted" }, justChanged ? "Your new vote has been recorded and the change is logged."
+        : justVoted ? "Your vote has been recorded." : "Each student has one vote per poll."),
       choice ? UI.el("p", {}, "You voted for ", UI.el("strong", {}, choice)) : null,
       poll.is_anonymous ? UI.el("p", { class: "muted" }, "Your answer is anonymous, so it is not shown to anyone, including you.") : null,
       phase === "open" ? UI.el("p", { class: "meta countdown", id: "countdown" }) : null,
-      UI.el("a", { class: "btn btn-outline", href: backLink.href }, "Back to classroom"));
+      phase === "open" && !poll.is_anonymous
+        ? UI.el("p", {}, UI.el("button", { class: "btn", type: "button", onclick: () => { changing = true; selectedId = null; justVoted = false; justChanged = false; render(); } },
+            "Change my vote"))
+        : null,
+      phase === "open" && poll.is_anonymous ? UI.el("p", { class: "muted" }, "Votes in anonymous polls are final and cannot be changed.") : null,
+      UI.el("div", { class: "actions", style: "justify-content:center" },
+        UI.el("a", { class: "btn btn-outline", href: "student-results.html?id=" + encodeURIComponent(poll.id) }, "View results"),
+        UI.el("a", { class: "btn btn-outline", href: backLink.href }, "Back to classroom")));
   }
 
   // =====================================================================
@@ -172,11 +189,14 @@
     Auth.hideAlert(alertBox);
 
     const ok = await UI.confirmDialog({
-      title: "Submit your vote?",
-      message: "You chose \"" + optionLabel(selectedId) + "\". " +
-        (poll.is_anonymous ? "Your vote is anonymous. " : "Your teacher can see your choice. ") +
-        "You cannot change your vote after submitting.",
-      confirmText: "Submit vote",
+      title: changing ? "Change your vote?" : "Submit your vote?",
+      message: changing
+        ? "Your vote will change from \"" + optionLabel(myOptionId) + "\" to \"" + optionLabel(selectedId) +
+          "\". You can change it again until the poll closes. The change is recorded."
+        : "You chose \"" + optionLabel(selectedId) + "\". " +
+          (poll.is_anonymous ? "Your vote is anonymous and final. " : "Your teacher can see your choice. You can change it until the poll closes. ") +
+          "Please check it before you submit.",
+      confirmText: changing ? "Change vote" : "Submit vote",
     });
     if (!ok) return;
 
@@ -184,17 +204,20 @@
     const reviewBtn = document.getElementById("review");
     if (reviewBtn) { reviewBtn.disabled = true; reviewBtn.textContent = "Submitting..."; }
 
-    const { error } = await supabaseClient.rpc("cast_vote", { p_poll_id: pollId, p_option_id: selectedId });
+    const wasChanging = changing;
+    const { error } = await supabaseClient.rpc(wasChanging ? "change_vote" : "cast_vote", { p_poll_id: pollId, p_option_id: selectedId });
     submitting = false;
 
     if (!error) {
       hasVoted = true;
-      justVoted = true;
+      justVoted = !wasChanging;
+      justChanged = wasChanging;
+      changing = false;
       myOptionId = poll.is_anonymous ? null : selectedId;
       render();
       return;
     }
-    console.error("cast_vote failed:", error);
+    console.error((wasChanging ? "change_vote" : "cast_vote") + " failed:", error);
     await handleVoteError(error);
   }
 
@@ -206,13 +229,27 @@
       await load();
       return Auth.showAlert(alertBox, "info", "You have already voted in this poll. Your first vote stays recorded.");
     }
+    if (changing && ["SAME_OPTION", "NOT_VOTED", "ANONYMOUS_FINAL"].includes(code)) {
+      return Auth.showAlert(alertBox, "error", friendlyError(error));
+    }
     if (["POLL_CLOSED", "POLL_NOT_STARTED", "POLL_NOT_FOUND"].includes(code)) {
+      changing = false;
       await load();
       return Auth.showAlert(alertBox, "error", friendlyError(error));
     }
 
     // Connection problems or anything unexpected: the vote may or may not have reached the server.
     // Never guess - look at the database before telling the student what happened.
+    if (changing) {
+      const mine = await supabaseClient.from("votes").select("option_id")
+        .eq("poll_id", pollId).eq("student_id", profile.id).maybeSingle();
+      if (!mine.error && mine.data && mine.data.option_id === selectedId) {
+        changing = false; justChanged = true; myOptionId = selectedId;
+        return render();
+      }
+      render();
+      return Auth.showAlert(alertBox, "error", "Connection problem. Your vote was NOT changed. Check your internet and try again.");
+    }
     const rec = await supabaseClient.from("vote_receipts").select("voted_at")
       .eq("poll_id", pollId).eq("student_id", profile.id).maybeSingle();
     if (!rec.error && rec.data) {
