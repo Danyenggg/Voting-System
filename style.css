@@ -207,3 +207,22 @@ textarea.input { min-height: 90px; resize: vertical; }
 .check { display: flex; align-items: flex-start; gap: .6rem; font-weight: 600; }
 .check input { width: 20px; height: 20px; margin-top: .15rem; flex: none; }
 dialog.dialog.wide { width: min(620px, calc(100vw - 1.5rem)); max-height: calc(100vh - 2rem); overflow-y: auto; }
+
+/* ---------- Student polls + voting ---------- */
+.section-title { display: flex; align-items: center; gap: .5rem; margin: 1.5rem 0 .75rem; font-size: 1.05rem; }
+.section-title .count { padding: .05rem .55rem; font-size: .8rem; color: var(--primary-dark); background: var(--primary-soft); border-radius: 999px; }
+.badge-voted { color: var(--success); background: var(--white); border: 1.5px solid var(--success); }
+.poll-card.is-open { box-shadow: 0 0 0 3px rgba(21, 128, 61, .15); }
+.panel { padding: 1.5rem; background: var(--white); border: 1px solid var(--border); border-radius: 14px; }
+.panel-center { text-align: center; }
+.big-check { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; margin-bottom: .75rem; font-size: 2rem; font-weight: 800; color: var(--white); background: var(--success); border-radius: 50%; }
+.big-clock { font-size: 2.2rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--primary-dark); }
+.vote-question { font-size: 1.5rem; margin-bottom: .5rem; overflow-wrap: anywhere; }
+.choices { display: grid; gap: .6rem; margin: 1.25rem 0; border: 0; padding: 0; }
+.choice { display: flex; align-items: center; gap: .85rem; min-height: 58px; padding: .9rem 1rem; font-weight: 700; background: var(--white); border: 2px solid var(--border); border-radius: 12px; cursor: pointer; }
+.choice:hover { border-color: #93a8e8; }
+.choice input { width: 22px; height: 22px; flex: none; accent-color: var(--primary); }
+.choice.selected { border-color: var(--primary); background: var(--primary-soft); }
+.choice:focus-within { outline: 3px solid var(--primary); outline-offset: 2px; }
+.vote-note { padding: .75rem 1rem; margin-bottom: 1rem; font-size: .92rem; color: var(--primary-dark); background: var(--info-soft); border-radius: var(--radius); }
+.btn-lg { min-height: 52px; font-size: 1.05rem; }

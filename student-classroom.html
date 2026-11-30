@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Classroom polls - Classroom Voting System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="is-loading" data-base="">
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="brand">Classroom Voting System</span>
+      <nav class="topnav" aria-label="Main">
+        <a href="student-dashboard.html">Dashboard</a>
+        <a href="student-classrooms.html" aria-current="page">Classrooms</a>
+      </nav>
+    </div>
+    <div class="who">
+      <span id="user-name"></span>
+      <span class="chip" id="user-role"></span>
+      <button class="btn" id="signout" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <a class="back-link" href="student-classrooms.html">&larr; My classrooms</a>
+    <div class="page-head">
+      <div>
+        <h1 id="class-title">Classroom</h1>
+        <p class="sub" id="class-sub"></p>
+      </div>
+    </div>
+
+    <div id="alert" class="alert" role="alert" hidden></div>
+
+    <div class="toolbar" id="toolbar" hidden>
+      <input class="input grow" id="search" type="search" placeholder="Search polls by question" aria-label="Search polls">
+      <select class="input" id="filter" aria-label="Filter polls">
+        <option value="all">All polls</option>
+        <option value="open">Open now</option>
+        <option value="scheduled">Upcoming</option>
+        <option value="closed">Closed</option>
+        <option value="unvoted">Not voted yet</option>
+      </select>
+    </div>
+
+    <div id="polls" aria-live="polite"></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabaseClient.js"></script>
+  <script src="auth.js"></script>
+  <script src="ui.js"></script>
+  <script src="shell.js" data-role="student"></script>
+  <script src="student-classroom.js"></script>
+</body>
+</html>

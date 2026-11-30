@@ -38,7 +38,9 @@
         c.description ? UI.el("p", { class: "muted" }, c.description) : null,
         UI.el("p", { class: "meta" },
           "Teacher: " + ((c.teacher && c.teacher.full_name) || "Unknown")),
-        UI.el("p", { class: "meta" }, "Joined " + UI.formatDate(row.joined_at)));
+        UI.el("p", { class: "meta" }, "Joined " + UI.formatDate(row.joined_at)),
+        UI.el("div", { class: "actions" },
+          UI.el("a", { class: "btn btn-sm", href: "student-classroom.html?id=" + encodeURIComponent(c.id) }, "Open polls")));
     }));
   }
 
