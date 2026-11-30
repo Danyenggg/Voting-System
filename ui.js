@@ -75,5 +75,28 @@ const UI = (() => {
     return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
   }
 
-  return { el, toast, confirmDialog, copyText, formatDate };
+  function formatDateTime(iso) {
+    if (!iso) return "-";
+    return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  }
+
+  /** 3725000 ms -> "01:02:05" (adds "2d " in front when longer than a day) */
+  function formatCountdown(ms) {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const d = Math.floor(total / 86400);
+    const h = Math.floor((total % 86400) / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const sec = total % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    return (d ? d + "d " : "") + pad(h) + ":" + pad(m) + ":" + pad(sec);
+  }
+
+  /** Date -> value for <input type="datetime-local"> in the user's own time zone */
+  function toLocalInput(date) {
+    const pad = (n) => String(n).padStart(2, "0");
+    return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) +
+      "T" + pad(date.getHours()) + ":" + pad(date.getMinutes());
+  }
+
+  return { el, toast, confirmDialog, copyText, formatDate, formatDateTime, formatCountdown, toLocalInput };
 })();

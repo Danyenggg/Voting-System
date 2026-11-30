@@ -39,6 +39,12 @@ const ERROR_MESSAGES = {
   TEACHER_SIGNUP_DISABLED: "Teacher registration is not enabled yet.",
   REASON_REQUIRED: "Please give a reason of at least 10 characters.",
   ANONYMOUS_POLL: "Individual votes in anonymous polls cannot be identified or corrected.",
+  POLL_END_IN_PAST: "The end time has already passed. Choose a later end time.",
+  INVALID_STATUS_TRANSITION: "That change is not allowed for this poll's current state.",
+  TOO_MANY_OPTIONS: "A poll can have at most 10 options.",
+  YES_NO_OPTIONS_FIXED: "Yes/No polls always have the options Yes and No.",
+  IMMUTABLE_FIELD: "That field cannot be changed.",
+  VOTE_NOT_FOUND: "That student has no vote in this poll.",
 };
 
 function friendlyError(error) {

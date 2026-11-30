@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Classroom polls - Classroom Voting System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="is-loading" data-base="">
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="brand">Classroom Voting System</span>
+      <nav class="topnav" aria-label="Main">
+        <a href="admin-dashboard.html">Dashboard</a>
+        <a href="admin-classrooms.html" aria-current="page">Classrooms</a>
+      </nav>
+    </div>
+    <div class="who">
+      <span id="user-name"></span>
+      <span class="chip" id="user-role"></span>
+      <button class="btn" id="signout" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <a class="back-link" href="admin-classrooms.html">&larr; All classrooms</a>
+
+    <div class="page-head">
+      <div>
+        <h1 id="class-title">Classroom</h1>
+        <p class="sub" id="class-sub"></p>
+      </div>
+      <button class="btn" id="new-poll" type="button" disabled>New poll</button>
+    </div>
+
+    <div id="alert" class="alert" role="alert" hidden></div>
+
+    <div class="toolbar" id="toolbar" hidden>
+      <input class="input grow" id="search" type="search" placeholder="Search polls by question" aria-label="Search polls">
+      <select class="input" id="filter" aria-label="Filter by status">
+        <option value="all">All statuses</option>
+        <option value="draft">Draft</option>
+        <option value="scheduled">Scheduled</option>
+        <option value="open">Open</option>
+        <option value="closed">Closed</option>
+      </select>
+    </div>
+
+    <div id="polls" class="poll-list" aria-live="polite"></div>
+  </main>
+
+  <!-- Create / edit poll -->
+  <dialog class="dialog wide" id="poll-dialog">
+    <h2 id="poll-title">New poll</h2>
+    <form id="poll-form" novalidate>
+      <div class="alert alert-error" id="poll-alert" role="alert" hidden></div>
+      <div class="alert alert-info" id="poll-note" hidden></div>
+
+      <div class="field">
+        <label for="p-question">Question</label>
+        <textarea class="input" id="p-question" maxlength="500" required></textarea>
+      </div>
+      <div class="field">
+        <label for="p-desc">Description (optional)</label>
+        <input class="input" id="p-desc" maxlength="1000">
+      </div>
+
+      <fieldset class="role-options" id="type-group">
+        <legend>Poll type</legend>
+        <label class="role-option"><input type="radio" name="ptype" value="multiple" checked><span>Multiple choice</span></label>
+        <label class="role-option"><input type="radio" name="ptype" value="yes_no"><span>Yes or No</span></label>
+      </fieldset>
+
+      <div class="field" id="options-field">
+        <label>Answer options (2 to 10)</label>
+        <div class="opt-rows" id="opt-rows"></div>
+        <button class="btn btn-outline btn-sm" type="button" id="add-option">Add option</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="p-start">Voting opens</label>
+          <input class="input" id="p-start" type="datetime-local" required>
+        </div>
+        <div class="field">
+          <label for="p-end">Voting closes</label>
+          <input class="input" id="p-end" type="datetime-local" required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="p-visibility">Who can see results, and when</label>
+        <select class="input" id="p-visibility">
+          <option value="after_close">Students see results only after the poll closes</option>
+          <option value="after_voting">Students see results after they have voted</option>
+          <option value="during_voting">Students see live results during voting</option>
+        </select>
+        <p class="hint">You can always see live results.</p>
+      </div>
+
+      <div class="field">
+        <label class="check">
+          <input type="checkbox" id="p-anon">
+          <span>Anonymous voting. Nobody, including you, can see who chose which answer.</span>
+        </label>
+      </div>
+
+      <div class="dialog-actions">
+        <button class="btn btn-outline" type="button" id="poll-cancel">Cancel</button>
+        <button class="btn" type="submit" id="poll-save">Save poll</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabaseClient.js"></script>
+  <script src="auth.js"></script>
+  <script src="ui.js"></script>
+  <script src="shell.js" data-role="teacher"></script>
+  <script src="admin-classroom.js"></script>
+</body>
+</html>

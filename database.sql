@@ -820,6 +820,83 @@ alter publication supabase_realtime add table public.poll_vote_counts;
 alter publication supabase_realtime add table public.polls;
 
 -- ---------------------------------------------------------------------
+-- 9b. MODULE 4: EDITING POLLS AND AUTOMATIC CLOSING
+-- ---------------------------------------------------------------------
+-- Edit a poll. Drafts can change everything (including options); once activated, the guard
+-- trigger on `polls` restricts what may change (and locks more after the first vote).
+create function public.update_poll(
+  p_poll_id uuid, p_question text, p_description text, p_is_anonymous boolean,
+  p_results_visibility public.results_visibility, p_starts_at timestamptz, p_ends_at timestamptz,
+  p_options text[] default null
+) returns void language plpgsql security definer set search_path = '' as $$
+declare v_poll public.polls; v_labels text[]; i int;
+begin
+  if auth.uid() is null then raise exception 'NOT_AUTHENTICATED: please sign in.'; end if;
+  if not private.is_teacher() or not private.owns_poll(p_poll_id) then
+    raise exception 'FORBIDDEN: only the poll owner can edit it.';
+  end if;
+  select * into v_poll from public.polls where id = p_poll_id for update;
+
+  if p_starts_at is null or p_ends_at is null or p_ends_at <= p_starts_at then
+    raise exception 'INVALID_SCHEDULE: the end time must be after the start time.';
+  end if;
+  if p_ends_at <= clock_timestamp() then
+    raise exception 'INVALID_SCHEDULE: the end time must be in the future.';
+  end if;
+
+  if p_options is not null and v_poll.type = 'multiple' then
+    if v_poll.status <> 'draft' then
+      raise exception 'POLL_NOT_EDITABLE: options can only be changed while the poll is a draft.';
+    end if;
+    select coalesce(array_agg(btrim(x) order by ord), '{}') into v_labels
+      from unnest(p_options) with ordinality as t(x, ord) where btrim(x) <> '';
+    if coalesce(array_length(v_labels, 1), 0) not between 2 and 10 then
+      raise exception 'INVALID_OPTIONS: a multiple-choice poll needs 2 to 10 options.';
+    end if;
+    if (select count(distinct lower(x)) from unnest(v_labels) x) <> array_length(v_labels, 1) then
+      raise exception 'INVALID_OPTIONS: options must be different from each other.';
+    end if;
+  end if;
+
+  update public.polls
+     set question = p_question, description = p_description,
+         is_anonymous = coalesce(p_is_anonymous, v_poll.is_anonymous),
+         results_visibility = coalesce(p_results_visibility, v_poll.results_visibility),
+         starts_at = p_starts_at, ends_at = p_ends_at
+   where id = p_poll_id;   -- the guard trigger enforces every lifecycle rule here
+
+  if v_labels is not null then
+    perform set_config('app.trusted_write', 'on', true);
+    delete from public.poll_options where poll_id = p_poll_id;
+    for i in 1..array_length(v_labels, 1) loop
+      insert into public.poll_options (poll_id, label, position) values (p_poll_id, v_labels[i], i - 1);
+    end loop;
+    perform set_config('app.trusted_write', 'off', true);
+    perform private.write_audit('poll_options_replaced', 'poll', p_poll_id, v_poll.classroom_id,
+                                jsonb_build_object('option_count', array_length(v_labels, 1)));
+  end if;
+end $$;
+
+revoke all on function public.update_poll(uuid, text, text, boolean, public.results_visibility, timestamptz, timestamptz, text[]) from public, anon;
+grant execute on function public.update_poll(uuid, text, text, boolean, public.results_visibility, timestamptz, timestamptz, text[]) to authenticated;
+
+-- Marks polls whose end time has passed as closed so the audit log records it.
+-- (Voting is already blocked at the exact end time, because the phase comes from the clock.)
+create function private.close_expired_polls() returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  update public.polls set status = 'closed' where status = 'active' and ends_at <= clock_timestamp();
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function private.close_expired_polls() from public, anon, authenticated;
+
+-- Run it every minute (Supabase pg_cron)
+create extension if not exists pg_cron with schema pg_catalog;
+select cron.schedule('close-expired-polls', '* * * * *', $$select private.close_expired_polls()$$);
+
+-- ---------------------------------------------------------------------
 -- 10. LAST STEP (run separately, with YOUR OWN secret code, min. 8 characters)
 -- ---------------------------------------------------------------------
 -- select private.set_teacher_invite_code('YOUR-SECRET-CODE');
