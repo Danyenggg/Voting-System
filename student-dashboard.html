@@ -13,10 +13,6 @@
   <header class="topbar">
     <div class="topbar-left">
       <span class="brand">Classroom Voting System</span>
-      <nav class="topnav" aria-label="Main">
-        <a href="student-dashboard.html" aria-current="page">Dashboard</a>
-        <a href="student-classrooms.html">Classrooms</a>
-      </nav>
     </div>
     <div class="who">
       <span id="user-name"></span>
@@ -25,21 +21,51 @@
     </div>
   </header>
 
-  <main class="page">
-    <div class="card">
-      <h1>Student dashboard</h1>
-      <p>You are signed in. This page is only available to student accounts; the database confirmed your role.</p>
-      <dl class="kv">
-        <dt>Name</dt><dd id="account-name"></dd>
-        <dt>Email</dt><dd id="account-email"></dd>
-        <dt>Role</dt><dd id="account-role"></dd>
-      </dl>
+  <main class="page wide">
+    <div class="page-head">
+      <div>
+        <h1>Dashboard</h1>
+        <p class="sub" id="welcome">Your classrooms and polls.</p>
+      </div>
+      <a class="btn" href="student-classrooms.html">Join or open a classroom</a>
+    </div>
+
+    <div id="alert" class="alert" role="alert" hidden></div>
+
+    <div class="stats stats-5">
+      <div class="stat"><span class="num" id="s-classrooms">-</span><span class="lbl">Joined classrooms</span></div>
+      <div class="stat"><span class="num" id="s-available">-</span><span class="lbl">Available polls</span><span class="sub-lbl">open or upcoming</span></div>
+      <div class="stat accent"><span class="num" id="s-active">-</span><span class="lbl">Active voting sessions</span><span class="sub-lbl" id="s-active-sub">open right now</span></div>
+      <div class="stat"><span class="num" id="s-completed">-</span><span class="lbl">Completed polls</span></div>
+      <div class="stat"><span class="num" id="s-voted">-</span><span class="lbl">Votes I have cast</span></div>
+    </div>
+
+    <section class="card" style="margin-bottom:1rem">
+      <h2>Active voting sessions</h2>
+      <ul class="mini-list" id="active"></ul>
+    </section>
+
+    <div class="dash-grid">
+      <section class="card">
+        <h2>My classrooms</h2>
+        <ul class="mini-list" id="classrooms"></ul>
+      </section>
+      <section class="card">
+        <div class="row-actions">
+          <h2 style="margin:0">Recent voting history</h2>
+          <a href="student-history.html">See all</a>
+        </div>
+        <ul class="mini-list" id="history"></ul>
+      </section>
     </div>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabaseClient.js"></script>
   <script src="auth.js"></script>
+  <script src="ui.js"></script>
+  <script src="common.js"></script>
   <script src="shell.js" data-role="student"></script>
+  <script src="student-dashboard.js"></script>
 </body>
 </html>

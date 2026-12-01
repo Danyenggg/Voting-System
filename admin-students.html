@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Students - Classroom Voting System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="is-loading" data-base="">
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="brand">Classroom Voting System</span>
+    </div>
+    <div class="who">
+      <span id="user-name"></span>
+      <span class="chip" id="user-role"></span>
+      <button class="btn" id="signout" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main class="page wide">
+    <div class="page-head">
+      <div>
+        <h1>Students</h1>
+        <p class="sub">Everyone who has joined one of your classrooms.</p>
+      </div>
+    </div>
+
+    <div id="alert" class="alert" role="alert" hidden></div>
+
+    <div class="alert alert-info">
+      You can remove a student from a classroom here. A removed student can rejoin with the classroom code, and the votes they already cast are kept.
+      Student accounts themselves (passwords, deletion) are managed by the system administrator in Supabase, so they cannot be changed from the website.
+    </div>
+
+    <div class="toolbar">
+      <input class="input grow" id="search" type="search" placeholder="Search by name or email" aria-label="Search students">
+      <select class="input" id="f-class" aria-label="Filter by classroom"><option value="all">All classrooms</option></select>
+    </div>
+
+    <p class="muted" id="count" aria-live="polite"></p>
+    <div id="list" class="grid" aria-live="polite"></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabaseClient.js"></script>
+  <script src="auth.js"></script>
+  <script src="ui.js"></script>
+  <script src="common.js"></script>
+  <script src="shell.js" data-role="teacher"></script>
+  <script src="admin-students.js"></script>
+</body>
+</html>

@@ -10,6 +10,73 @@
  */
 const shellRequiredRole = document.currentScript.dataset.role;
 
+
+// ---------------------------------------------------------------------
+// Sidebar navigation (built here so every protected page gets the same menu)
+// ---------------------------------------------------------------------
+const NAV = {
+  teacher: [
+    { label: "Dashboard", href: "admin-dashboard.html", also: [] },
+    { label: "Classrooms", href: "admin-classrooms.html", also: ["admin-classroom.html", "admin-results.html"] },
+    { label: "Polls", href: "admin-polls.html", also: [] },
+    { label: "Students", href: "admin-students.html", also: [] },
+  ],
+  student: [
+    { label: "Dashboard", href: "student-dashboard.html", also: [] },
+    { label: "Classrooms", href: "student-classrooms.html", also: ["student-classroom.html", "student-vote.html", "student-results.html"] },
+    { label: "My votes", href: "student-history.html", also: [] },
+  ],
+};
+
+function buildSidebar(role) {
+  const items = NAV[role] || [];
+  const current = window.location.pathname.split("/").pop() || "index.html";
+
+  const links = items.map((item) => {
+    const a = document.createElement("a");
+    a.href = item.href;
+    a.textContent = item.label;
+    if (item.href === current || item.also.includes(current)) a.setAttribute("aria-current", "page");
+    return a;
+  });
+
+  const nav = document.createElement("nav");
+  nav.setAttribute("aria-label", "Sidebar");
+  nav.append(...links);
+
+  const aside = document.createElement("aside");
+  aside.className = "sidebar";
+  aside.id = "sidebar";
+  aside.append(nav);
+
+  const overlay = document.createElement("div");
+  overlay.className = "sidebar-overlay";
+
+  const menuBtn = document.createElement("button");
+  menuBtn.type = "button";
+  menuBtn.className = "menu-btn";
+  menuBtn.setAttribute("aria-label", "Open menu");
+  menuBtn.setAttribute("aria-controls", "sidebar");
+  menuBtn.setAttribute("aria-expanded", "false");
+  menuBtn.textContent = "\u2630";
+
+  const setOpen = (open) => {
+    aside.classList.toggle("open", open);
+    overlay.classList.toggle("show", open);
+    menuBtn.setAttribute("aria-expanded", String(open));
+  };
+  menuBtn.addEventListener("click", () => setOpen(!aside.classList.contains("open")));
+  overlay.addEventListener("click", () => setOpen(false));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
+
+  const topbar = document.querySelector(".topbar");
+  const left = document.querySelector(".topbar-left");
+  if (left) left.prepend(menuBtn);
+  document.body.classList.add("has-sidebar");
+  document.body.append(aside, overlay);
+  if (topbar) document.documentElement.style.setProperty("--topbar-h", topbar.offsetHeight + "px");
+}
+
 window.shellReady = (async () => {
   const profile = await Auth.protectPage(shellRequiredRole);
   if (!profile) return null;
@@ -23,6 +90,8 @@ window.shellReady = (async () => {
   setText("account-name", profile.full_name);
   setText("account-email", profile.email || "-");
   setText("account-role", profile.role);
+
+  buildSidebar(profile.role);
 
   const signOutBtn = document.getElementById("signout");
   if (signOutBtn) {
