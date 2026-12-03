@@ -49,6 +49,8 @@
   }
 
   const totalVotes = (p) => (optionsByPoll[p.id] || []).reduce((sum, o) => sum + (countsByOption[o.id] || 0), 0);
+  // In anonymous polls the database does not tell the teacher WHO voted, so voters = votes (one vote each).
+  const votersOf = (p) => (p.is_anonymous ? totalVotes(p) : votersByPoll[p.id] || 0);
 
   // =====================================================================
   // Loading
@@ -135,7 +137,7 @@
   function card(p) {
     const phase = phaseOf(p);
     const total = totalVotes(p);
-    const voters = votersByPoll[p.id] || 0;
+    const voters = votersOf(p);
     const opts = optionsByPoll[p.id] || [];
 
     const actions = [];
@@ -239,7 +241,7 @@
 
     // What may still change? (The database enforces this too.)
     const isDraft = !p || p.status === "draft";
-    const hasVotes = p ? (votersByPoll[p.id] || 0) > 0 : false;
+    const hasVotes = p ? votersOf(p) > 0 : false;
     document.getElementById("type-group").disabled = !!p;
     document.getElementById("options-field").querySelectorAll("input,button").forEach((el) => (el.disabled = !isDraft));
     document.getElementById("p-question").disabled = !!p && (!isDraft && hasVotes);

@@ -46,6 +46,8 @@
   }
 
   const votesOf = (p) => (optionsByPoll[p.id] || []).reduce((s, o) => s + (countsByOption[o.id] || 0), 0);
+  // Anonymous polls: the teacher cannot see who voted, so voters = votes (one vote per student).
+  const votersOf = (p) => (p.is_anonymous ? votesOf(p) : votersByPoll[p.id] || 0);
   const className = (id) => (classrooms.find((c) => c.id === id) || {}).name || "Classroom";
 
   function render() {
@@ -66,7 +68,7 @@
     }
     listEl.replaceChildren(...shown.map((p) => {
       const ph = Common.phaseOf(p, Date.now() + offset);
-      const voters = votersByPoll[p.id] || 0, members = membersByClass[p.classroom_id] || 0;
+      const voters = votersOf(p), members = membersByClass[p.classroom_id] || 0;
       return UI.el("article", { class: "card poll-card", "data-phase": ph },
         UI.el("div", { class: "card-head" },
           UI.el("h2", {}, p.question),

@@ -135,6 +135,9 @@ create index votes_poll_option_idx on public.votes (poll_id, option_id);
 create index receipts_student_idx on public.vote_receipts (student_id);
 create index counts_poll_idx on public.poll_vote_counts (poll_id);
 create index audit_classroom_idx on public.audit_logs (classroom_id, created_at desc);
+create index polls_created_by_idx on public.polls (created_by);
+create index votes_option_poll_idx on public.votes (option_id, poll_id);
+create index votes_student_idx on public.votes (student_id) where student_id is not null;
 
 alter table public.profiles enable row level security;
 alter table public.classrooms enable row level security;
@@ -232,6 +235,12 @@ language sql stable security definer set search_path = '' as $$
               when 'after_close' then
                 private.poll_phase(p.status, p.starts_at, p.ends_at) = 'closed'
             end)))
+$$;
+
+-- Used by the receipts policy: in anonymous polls the teacher must not see who has voted.
+create function private.poll_is_anonymous(p_poll_id uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select is_anonymous from public.polls where id = p_poll_id), false)
 $$;
 
 create function private.write_audit(p_action text, p_entity_type text, p_entity_id uuid,
@@ -532,7 +541,7 @@ grant execute on function
   private.owns_classroom(uuid), private.is_classroom_member(uuid),
   private.owns_poll(uuid), private.can_see_poll(uuid),
   private.teaches_student(uuid), private.is_my_teacher(uuid),
-  private.can_view_results(uuid)
+  private.can_view_results(uuid), private.poll_is_anonymous(uuid)
 to authenticated;
 
 grant select on public.profiles to authenticated;
@@ -595,8 +604,13 @@ create policy options_delete on public.poll_options for delete to authenticated
 create policy counts_select on public.poll_vote_counts for select to authenticated
   using (private.can_view_results(poll_id));
 
+-- A student always sees their own receipt. A teacher sees receipts (who voted, when) only for
+-- NAMED polls: in anonymous polls that list, combined with live counts, would reveal each answer.
 create policy receipts_select on public.vote_receipts for select to authenticated
-  using (student_id = (select auth.uid()) or private.owns_poll(poll_id));
+  using (
+    student_id = (select auth.uid())
+    or (private.owns_poll(poll_id) and not private.poll_is_anonymous(poll_id))
+  );
 
 -- Anonymous votes are never readable through the API by anyone.
 create policy votes_select_named_only on public.votes for select to authenticated

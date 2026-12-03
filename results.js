@@ -285,8 +285,10 @@
   // ---------- Teacher ----------
   function paintTeacher() {
     setText("stat-total", String(total()));
-    setText("stat-part", receipts.size + " / " + members.length +
-      (members.length ? " (" + Math.round((receipts.size / members.length) * 100) + "%)" : ""));
+    // Anonymous polls: the database hides WHO voted from the teacher, so participation is the vote total.
+    const votedCount = poll.is_anonymous ? total() : receipts.size;
+    setText("stat-part", votedCount + " / " + members.length +
+      (members.length ? " (" + Math.round((votedCount / members.length) * 100) + "%)" : ""));
     paintResultsTable();
 
     const voted = members.filter((m) => receipts.has(m.student_id));
@@ -295,7 +297,12 @@
       ? UI.el("ul", { class: "plain-list" }, arr.map((m) => UI.el("li", {}, m.name)))
       : UI.el("p", { class: "muted" }, empty);
     const part = document.getElementById("participation");
-    if (part) part.replaceChildren(UI.el("div", { class: "two-col" },
+    if (part && poll.is_anonymous) {
+      part.replaceChildren(
+        UI.el("p", {}, UI.el("strong", {}, votedCount + " of " + members.length + " students have voted.")),
+        UI.el("p", { class: "muted" }, "This poll is anonymous, so the system does not show who has voted. " +
+          "That keeps every answer private, even from you."));
+    } else if (part) part.replaceChildren(UI.el("div", { class: "two-col" },
       UI.el("div", {}, UI.el("strong", {}, "Voted (" + voted.length + ")"), list(voted, "Nobody yet.")),
       UI.el("div", {}, UI.el("strong", {}, "Not voted yet (" + notVoted.length + ")"), list(notVoted, "Everyone has voted."))));
 
@@ -379,13 +386,13 @@
     const rows = options.map((o) => ({ label: o.label, votes: counts[o.id] || 0, pct: percent(counts[o.id] || 0) }));
     return {
       question: poll.question, classroomName, phaseLabel: PHASE_LABEL[phaseOf(poll)], anonymous: poll.is_anonymous,
-      exportedAt: new Date(), rows, total: total(), voted: receipts.size, members: members.length,
+      exportedAt: new Date(), rows, total: total(), voted: poll.is_anonymous ? total() : receipts.size, members: members.length,
       voters: poll.is_anonymous ? null : votes.map((v) => ({
         name: memberName(v.student_id) || "Unknown student",
         email: (members.find((m) => m.student_id === v.student_id) || {}).email || "",
         choice: optionLabel(v.option_id),
       })),
-      notVoted: members.filter((m) => !receipts.has(m.student_id)).map((m) => ({ name: m.name, email: m.email })),
+      notVoted: poll.is_anonymous ? [] : members.filter((m) => !receipts.has(m.student_id)).map((m) => ({ name: m.name, email: m.email })),
     };
   }
 

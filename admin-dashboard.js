@@ -59,6 +59,8 @@
   }
 
   const votesOf = (p) => (optionsByPoll[p.id] || []).reduce((s, o) => s + (countsByOption[o.id] || 0), 0);
+  // Anonymous polls: the teacher cannot see who voted, so voters = votes (one vote per student).
+  const votersOf = (p) => (p.is_anonymous ? votesOf(p) : votersByPoll[p.id] || 0);
 
   function paint() {
     const phases = polls.map(phase);
@@ -84,8 +86,8 @@
     if (!published.length) return;
 
     const labels = published.map((p) => Common.shorten(p.question));
-    const data = published.map((p) => Common.pct(votersByPoll[p.id] || 0, memberCountByClass[p.classroom_id] || 0));
-    const detail = published.map((p) => (votersByPoll[p.id] || 0) + " of " + (memberCountByClass[p.classroom_id] || 0) + " students");
+    const data = published.map((p) => Common.pct(votersOf(p), memberCountByClass[p.classroom_id] || 0));
+    const detail = published.map((p) => votersOf(p) + " of " + (memberCountByClass[p.classroom_id] || 0) + " students");
 
     if (typeof Chart === "undefined") return;
     if (partChart) partChart.destroy();
@@ -146,7 +148,7 @@
       return UI.el("li", {},
         UI.el("div", {},
           UI.el("div", { class: "q" }, p.question),
-          UI.el("div", { class: "sub muted" }, votesOf(p) + " votes - " + (votersByPoll[p.id] || 0) + " of " + (memberCountByClass[p.classroom_id] || 0) + " students voted")),
+          UI.el("div", { class: "sub muted" }, votesOf(p) + " votes - " + votersOf(p) + " of " + (memberCountByClass[p.classroom_id] || 0) + " students voted")),
         UI.el("div", { class: "actions", style: "margin:0;align-items:center" },
           UI.el("span", { class: "badge badge-" + ph }, Common.PHASE_LABEL[ph]),
           ph === "draft"

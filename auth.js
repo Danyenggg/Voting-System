@@ -129,9 +129,14 @@ const Auth = (() => {
       document.body.classList.remove("is-loading");
       const main = document.querySelector("main");
       if (main) {
-        main.innerHTML =
-          '<div class="page"><div class="alert alert-error" role="alert">' +
-          "Could not load your account. Check your connection and refresh the page.</div></div>";
+        const page = document.createElement("div");
+        page.className = "page";
+        const box = document.createElement("div");
+        box.className = "alert alert-error";
+        box.setAttribute("role", "alert");
+        box.textContent = "Could not load your account. Check your connection and refresh the page.";
+        page.append(box);
+        main.replaceChildren(page);
       }
       return null;
     }

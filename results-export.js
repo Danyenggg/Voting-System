@@ -55,9 +55,11 @@ const ResultsExport = (() => {
     } else {
       add("Individual choices are not available: this poll is anonymous.");
     }
-    add("");
-    add("Did not vote", "Email");
-    data.notVoted.forEach((v) => add(v.name, v.email));
+    if (data.voters) {
+      add("");
+      add("Did not vote", "Email");
+      data.notVoted.forEach((v) => add(v.name, v.email));
+    }
 
     // BOM so Excel opens accented names correctly
     const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
